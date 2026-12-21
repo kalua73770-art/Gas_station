@@ -101,7 +101,7 @@ jobs:
                   self.assertIn('"interact": [KEY_E]', MAIN)
 
               def test_world_is_expanded_to_large_land_parcel(self):
-                  self.assertIn('Vector3(0, -0.35, 6), Vector3(120, 0.5, 100)', MAIN)
+                  self.assertIn('Vector3(0, -0.25, 6), Vector3(120, 0.5, 100)', MAIN)
                   self.assertIn('Vector3(-55.0, 0.45, 6.0)', MAIN)
                   self.assertIn('Vector3(55.0, 0.45, 6.0)', MAIN)
 
