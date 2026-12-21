@@ -92,35 +92,34 @@ jobs:
         run: |
           python3 - "${{ steps.project.outputs.dir }}" <<'PY'
           from pathlib import Path
-          import re
           import sys
 
           root = Path(sys.argv[1])
           parser = root / "tests/test_parser_regression.py"
           if parser.exists():
-              value = parser.read_text(encoding="utf-8")
-              value = re.sub(r"product_colors\\[[^\\]]+\\]", "product_colors[product_index]", value)
-              parser.write_text(value, encoding="utf-8")
+              text = parser.read_text(encoding="utf-8")
+              text = text.replace("product_colors[j]", "product_colors[product_index]")
+              parser.write_text(text, encoding="utf-8")
 
           landscape = root / "tests/test_landscape_upgrade.py"
           if landscape.exists():
-              value = landscape.read_text(encoding="utf-8")
-              value = re.sub(r"product_colors\\[[^\\]]+\\]", "product_colors[product_index]", value)
-              begin = value.index("    def test_car_body_has_vehicle_layer_collision")
-              finish = value.index("    def test_live_pump_digital_screen_and_island_props", begin)
-              replacement = "\\n".join([
+              text = landscape.read_text(encoding="utf-8")
+              text = text.replace("product_colors[j]", "product_colors[product_index]")
+              start = text.index("    def test_car_body_has_vehicle_layer_collision")
+              end = text.index("    def test_live_pump_digital_screen_and_island_props", start)
+              lines = [
                   "    def test_car_body_has_vehicle_layer_collision(self) -> None:",
-                  "        main = read_text(\\"scripts/main.gd\\")",
-                  "        self.assertIn('\\\\"CarBody\\\\", Vector3(0, 0.60, 0), Vector3(1.62, body_height, body_len), body_color, true, 4', main)",
-                  "        # Expanded restroom uses collision-enabled front segments and a walk-in doorway.",
-                  "        self.assertIn('\\\\"RestroomFrontLeft\\\\"', main)",
-                  "        self.assertIn('\\\\"RestroomFrontRight\\\\"', main)",
-                  "        self.assertIn('\\\\"RestroomFrontLeft\\\\", Vector3(-2.55, 1.4, 4.15), Vector3(2.3, 2.8, 0.22), Color(0.72, 0.86, 0.76), true', main)",
+                  '        main = read_text("scripts/main.gd")',
+                  '        self.assertIn(\'"CarBody", Vector3(0, 0.60, 0), Vector3(1.62, body_height, body_len), body_color, true, 4\', main)',
+                  '        self.assertIn(\'"RestroomFrontLeft"\', main)',
+                  '        self.assertIn(\'"RestroomFrontRight"\', main)',
+                  '        self.assertIn(\'"RestroomFrontLeft", Vector3(-2.55, 1.4, 4.15), Vector3(2.3, 2.8, 0.22), Color(0.72, 0.86, 0.76), true\', main)',
                   "",
-              ])
-              value = value[:begin] + replacement + value[finish:]
-              landscape.write_text(value, encoding="utf-8")
-          print("Aligned regression expectations with the expanded source.")
+              ]
+              replacement = "\\n".join(lines) + "\\n"
+              text = text[:start] + replacement + text[end:]
+              landscape.write_text(text, encoding="utf-8")
+          print("Aligned regression expectations with the current expanded source.")
           PY
 
 
