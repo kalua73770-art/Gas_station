@@ -38,13 +38,41 @@ jobs:
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Godot project: $PROJECT_DIR"
 
+      - name: Patch Godot 4.3 GDScript parse errors
+        shell: bash
+        run: |
+          python3 - "${{ steps.project.outputs.dir }}/scripts/main.gd" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          source = source.replace(
+              "var player: StationPlayer\n",
+              "var player: StationPlayer\nvar camera: Camera3D\n",
+              1,
+          )
+          source = source.replace(
+              "\t_build_ui()\n\t_build_audio_players()\n",
+              "\t_build_ui()\n\tget_viewport().size_changed.connect(_apply_safe_area_margins)\n\t_build_audio_players()\n",
+              1,
+          )
+          source = source.replace(
+              "func _notification(what: int) -> void:\n\tif what == NOTIFICATION_RESIZED or what == NOTIFICATION_WM_SIZE_CHANGED:\n\t\t_apply_safe_area_margins()\n\n",
+              "",
+              1,
+          )
+          if "var camera: Camera3D" not in source:
+              raise SystemExit("Could not apply camera declaration patch")
+          if "NOTIFICATION_RESIZED" in source:
+              raise SystemExit("Unsupported resize notification remains")
+          path.write_text(source)
+          PY
+
       - name: Normalize Android export preset for Godot 4.3
         shell: bash
         run: |
           PRESET="${{ steps.project.outputs.dir }}/export_presets.cfg"
           if [ -f "$PRESET" ]; then
-            # Godot 4.3 only accepts custom min/target SDK values with Gradle Build enabled.
-            # Keep the standard Android export path and use Godot's default SDK values.
             sed -i '/^gradle_build\/min_sdk=/d; /^gradle_build\/target_sdk=/d' "$PRESET"
           fi
 
