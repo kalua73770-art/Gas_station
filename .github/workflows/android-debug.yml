@@ -46,7 +46,13 @@ jobs:
           PATCH_FILE="$RUNNER_TEMP/real-upgrade.patch"
           cat game_patch/real_v2/*.b64 | base64 --decode | gzip -t
           cat game_patch/real_v2/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
-          (cd "$PROJECT_DIR" && git apply --check "$PATCH_FILE" && git apply "$PATCH_FILE")
+          git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
+          git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
+          echo "Applied patch inside $PROJECT_DIR"
+          grep -Fq 'jump_button.name = "JumpButton"' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func request_jump() -> void:' "$PROJECT_DIR/scripts/player.gd"
+          grep -Fq 'MiniMartEntrance' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'FuelDepotYard' "$PROJECT_DIR/scripts/main.gd"
           echo "Applied real gameplay source diff: expanded map, walk-in shop, fuel depot, traffic and jump."
 
       - name: Install explicit expanded gameplay regression tests
