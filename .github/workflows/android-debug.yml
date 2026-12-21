@@ -16,6 +16,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Extract uploaded project archive (if present)
+        shell: bash
+        run: |
+          ARCHIVE="$(find . -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          if [ -n "$ARCHIVE" ]; then
+            mkdir -p source_bundle
+            unzip -oq "$ARCHIVE" -d source_bundle
+          fi
+
       - name: Locate Godot project
         id: project
         shell: bash
