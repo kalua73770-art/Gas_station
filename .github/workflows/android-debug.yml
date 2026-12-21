@@ -49,6 +49,37 @@ jobs:
           (cd "$PROJECT_DIR" && git apply --check "$PATCH_FILE" && git apply "$PATCH_FILE")
           echo "Expanded station, walk-in shop, customer shopping loop and jump controls applied."
 
+      - name: Patch Godot 4.3 GDScript compatibility issues
+        shell: bash
+        run: |
+          python3 - "${{ steps.project.outputs.dir }}/scripts/main.gd" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          source = source.replace(
+              "var player: StationPlayer\n",
+              "var player: StationPlayer\nvar camera: Camera3D\n",
+              1,
+          )
+          source = source.replace(
+              "\t_build_ui()\n\t_build_audio_players()\n",
+              "\t_build_ui()\n\tget_viewport().size_changed.connect(_apply_safe_area_margins)\n\t_build_audio_players()\n",
+              1,
+          )
+          source = source.replace(
+              "func _notification(what: int) -> void:\n\tif what == NOTIFICATION_RESIZED or what == NOTIFICATION_WM_SIZE_CHANGED:\n\t\t_apply_safe_area_margins()\n\n",
+              "",
+              1,
+          )
+          if "var camera: Camera3D" not in source:
+              raise SystemExit("Camera declaration compatibility patch failed")
+          if "NOTIFICATION_RESIZED" in source:
+              raise SystemExit("Unsupported resize notification remains in main.gd")
+          path.write_text(source)
+          print("Applied Godot 4.3 camera and viewport resize compatibility fixes.")
+          PY
+
       - name: Normalize Android export preset for Godot 4.3
         shell: bash
         run: |
