@@ -295,24 +295,36 @@ jobs:
         run: |
           python3 - "${{ steps.project.outputs.dir }}/export_presets.cfg" "${{ steps.project.outputs.dir }}/project.godot" <<'PY'
           from pathlib import Path
+          import re
           import sys
+
           preset_path, project_path = map(Path, sys.argv[1:])
-          preset = preset_path.read_text()
+          preset = preset_path.read_text(encoding="utf-8")
           replacements = {
-              'version/code=2': 'version/code=3',
-              'version/name="0.2.0"': 'version/name="0.3.0"',
-              'package/unique_name="com.ajmat.gasstation.expandedtest"': 'package/unique_name="com.ajmat.gasstation.test.interiors"',
-              'package/name="Gas Station Simulator - Expanded Test"': 'package/name="AJMAT Gas Station - Interiors & Supply Test"',
+              "version/code": "3",
+              "version/name": '"0.3.0"',
+              "package/unique_name": '"com.ajmat.gasstation.test.interiors"',
+              "package/name": '"AJMAT Gas Station - Interiors & Supply Test"',
           }
-          for old, new in replacements.items():
-              if old not in preset:
-                  raise SystemExit(f"Expected export preset value missing: {old}")
-              preset = preset.replace(old, new, 1)
-          preset_path.write_text(preset)
-          project = project_path.read_text()
-          project = project.replace('config/name="Cartoon Gas Station Simulator 3D"', 'config/name="Gas Station Simulator - Expanded Test"', 1)
-          project_path.write_text(project)
-          print("Configured a distinct Expanded Test app ID and launcher name.")
+          if '[preset.0.options]' not in preset:
+              raise SystemExit("Android export preset options section missing")
+          before, options = preset.split('[preset.0.options]', 1)
+          for key, value in replacements.items():
+              pattern = rf'(?m)^{re.escape(key)}=.*$'
+              options, count = re.subn(pattern, f'{key}={value}', options, count=1)
+              if count != 1:
+                  raise SystemExit(f"Android export option missing or duplicated: {key}")
+          preset_path.write_text(before + '[preset.0.options]' + options, encoding="utf-8")
+
+          project = project_path.read_text(encoding="utf-8")
+          project = re.sub(
+              r'(?m)^config/name=.*$',
+              'config/name="AJMAT Gas Station - Interiors & Supply Test"',
+              project,
+              count=1,
+          )
+          project_path.write_text(project, encoding="utf-8")
+          print("Configured version 0.3.0 and unique offline test package.")
           PY
 
       - name: Export Android Debug APK
