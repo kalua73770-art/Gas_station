@@ -114,6 +114,28 @@ jobs:
           test -x "$JAVA_HOME/bin/java"
           test -x "$ANDROID_HOME/platform-tools/adb"
 
+      - name: Enable Android ETC2 ASTC texture compression
+        shell: bash
+        run: |
+          python3 - "${{ steps.project.outputs.dir }}/project.godot" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          text = path.read_text()
+          key = "textures/vram_compression/import_etc2_astc=true"
+          if "textures/vram_compression/import_etc2_astc=" in text:
+              import re
+              text = re.sub(r"textures/vram_compression/import_etc2_astc=.*", key, text, count=1)
+          elif "[rendering]" in text:
+              text = text.replace("[rendering]\n", "[rendering]\n" + key + "\n", 1)
+          else:
+              text += "\n[rendering]\n" + key + "\n"
+          path.write_text(text)
+          if key not in text:
+              raise SystemExit("Failed to enable ETC2/ASTC Android texture compression")
+          print("Enabled rendering/textures/vram_compression/import_etc2_astc")
+          PY
+
       - name: Verify Godot
         run: godot --version
 
