@@ -49,6 +49,69 @@ jobs:
           (cd "$PROJECT_DIR" && git apply --check "$PATCH_FILE" && git apply "$PATCH_FILE")
           echo "Applied real gameplay source diff: expanded map, walk-in shop, fuel depot, traffic and jump."
 
+      - name: Install explicit expanded gameplay regression tests
+        shell: bash
+        run: |
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          mkdir -p "$PROJECT_DIR/tests"
+          cat > "$PROJECT_DIR/tests/test_expanded_v2.py" <<'PY'
+          from pathlib import Path
+          import unittest
+
+          ROOT = Path(__file__).resolve().parents[1]
+          MAIN = (ROOT / "scripts" / "main.gd").read_text(encoding="utf-8")
+          PLAYER = (ROOT / "scripts" / "player.gd").read_text(encoding="utf-8")
+          TRAFFIC = (ROOT / "scripts" / "traffic_system.gd").read_text(encoding="utf-8")
+
+          class ExpandedStationV2Tests(unittest.TestCase):
+              def test_mobile_jump_button_exists_and_is_connected(self):
+                  self.assertIn('jump_button.name = "JumpButton"', MAIN)
+                  self.assertIn('jump_button.text = "⬆ JUMP"', MAIN)
+                  self.assertIn('jump_button.pressed.connect(_on_jump_pressed)', MAIN)
+
+              def test_player_has_physics_jump_impulse(self):
+                  self.assertIn('func request_jump() -> void:', PLAYER)
+                  self.assertIn('velocity.y = jump_velocity', PLAYER)
+                  self.assertIn('jump_requested', PLAYER)
+
+              def test_space_is_jump_not_interact(self):
+                  self.assertIn('"jump": [KEY_SPACE]', MAIN)
+                  self.assertIn('"interact": [KEY_E]', MAIN)
+
+              def test_world_is_expanded_to_large_land_parcel(self):
+                  self.assertIn('Vector3(0, -0.35, 6), Vector3(120, 0.5, 100)', MAIN)
+                  self.assertIn('Vector3(-55.0, 0.45, 6.0)', MAIN)
+                  self.assertIn('Vector3(55.0, 0.45, 6.0)', MAIN)
+
+              def test_highway_has_separated_traffic_lanes(self):
+                  self.assertIn('HIGHWAY_X_LIMIT: float = 64.0', TRAFFIC)
+                  self.assertIn('HIGHWAY_Z_EASTBOUND: float = 39.5', TRAFFIC)
+                  self.assertIn('HIGHWAY_Z_WESTBOUND: float = 46.5', TRAFFIC)
+
+              def test_walk_in_mini_mart_doorway_exists(self):
+                  self.assertIn('MiniMartBuilding', MAIN)
+                  self.assertIn('MiniMartEntrance', MAIN)
+                  self.assertIn('shop_counter_position: Vector3 = Vector3(-28.7, 0.0, -7.8)', MAIN)
+
+              def test_fuel_depot_and_tanker_exist(self):
+                  self.assertIn('FuelDepotYard', MAIN)
+                  self.assertIn('FuelStorageTank', MAIN)
+                  self.assertIn('DeliveryTanker', MAIN)
+
+              def test_player_bounds_cover_new_playable_area(self):
+                  self.assertIn('bounds_min: Vector2 = Vector2(-52.0, -39.0)', PLAYER)
+                  self.assertIn('bounds_max: Vector2 = Vector2(52.0, 53.0)', PLAYER)
+
+          if __name__ == "__main__":
+              unittest.main()
+          PY
+          grep -Fq 'jump_button.name = "JumpButton"' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func request_jump() -> void:' "$PROJECT_DIR/scripts/player.gd"
+          grep -Fq 'Vector3(0, -0.35, 6), Vector3(120, 0.5, 100)' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'MiniMartEntrance' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'FuelDepotYard' "$PROJECT_DIR/scripts/main.gd"
+          echo "Verified jump, expanded world, shop entry and fuel depot source markers."
+
       - name: Normalize Android export preset for Godot 4.3
         shell: bash
         run: |
