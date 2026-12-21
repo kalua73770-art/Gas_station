@@ -99,6 +99,14 @@ jobs:
               raise SystemExit(f"Expected 2 customer route indentation fixes, found {fixed_count}")
           path.write_text(newline.join(lines) + newline, encoding="utf-8")
           print("Fixed customer route fallback indentation.")
+
+          nav_path = path.parent / "npc_manager.gd"
+          nav_source = nav_path.read_text(encoding="utf-8")
+          nav_source = nav_source.replace("extends Node\\nclass_name NPCManager", "extends Node3D\\nclass_name NPCManager", 1)
+          if "extends Node3D\\nclass_name NPCManager" not in nav_source:
+              raise SystemExit("NPCManager must inherit Node3D to access the 3D physics world")
+          nav_path.write_text(nav_source, encoding="utf-8")
+          print("Configured NPCManager as Node3D for world-space raycasts.")
           PY
           grep -Fq 'cam_distance: float = 10.0' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'jump_buffer_duration: float = 0.22' "$PROJECT_DIR/scripts/player.gd"
