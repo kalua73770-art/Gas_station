@@ -86,11 +86,17 @@ jobs:
           import sys
           path = Path(sys.argv[1])
           source = path.read_text(encoding="utf-8")
-          old = "\\n\\t\\t\\tif _active_route.is_empty():\\n\\t\\t\\t_active_route.append(requested_goal)"
-          new = "\\n\\t\\t\\tif _active_route.is_empty():\\n\\t\\t\\t\\t_active_route.append(requested_goal)"
-          if old not in source:
+          lines = source.splitlines()
+          fixed = False
+          for index, line in enumerate(lines[:-1]):
+              indent = len(line) - len(line.lstrip("\\t"))
+              if indent == 3 and line.strip() == "if _active_route.is_empty():" and lines[index + 1].strip() == "_active_route.append(requested_goal)":
+                  lines[index + 1] = "\\t" * 4 + "_active_route.append(requested_goal)"
+                  fixed = True
+                  break
+          if not fixed:
               raise SystemExit("Customer route fallback indentation pattern not found")
-          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
           print("Fixed customer route fallback indentation.")
           PY
           grep -Fq 'cam_distance: float = 10.0' "$PROJECT_DIR/scripts/main.gd"
