@@ -38,6 +38,16 @@ jobs:
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Godot project: $PROJECT_DIR"
 
+      - name: Normalize Android export preset for Godot 4.3
+        shell: bash
+        run: |
+          PRESET="${{ steps.project.outputs.dir }}/export_presets.cfg"
+          if [ -f "$PRESET" ]; then
+            # Godot 4.3 only accepts custom min/target SDK values with Gradle Build enabled.
+            # Keep the standard Android export path and use Godot's default SDK values.
+            sed -i '/^gradle_build\/min_sdk=/d; /^gradle_build\/target_sdk=/d' "$PRESET"
+          fi
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
