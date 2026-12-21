@@ -139,26 +139,43 @@ jobs:
               if source.count(old) != 1:
                   raise SystemExit("Settings action-row declaration pattern missing or duplicated")
               source = source.replace(old, new, 1)
+          lines = source.splitlines()
+          dismissal_lines = [i for i, line in enumerate(lines) if line.strip().startswith('_say("%s dismissed.')]
+          if len(dismissal_lines) != 1:
+              raise SystemExit(f"Expected one staff dismissal message, found {len(dismissal_lines)}")
+          lines[dismissal_lines[0]] = chr(9) * 2 + lines[dismissal_lines[0]].strip()
+          source = newline.join(lines) + newline
           main_path.write_text(source, encoding="utf-8")
 
           tests = test_path.read_text(encoding="utf-8")
-          test_name = "test_settings_action_row_is_declared_as_a_local_variable"
           class_marker = "class DeliveryAndStaffRegressionTests(unittest.TestCase):" + newline
-          if test_name not in tests:
-              if tests.count(class_marker) != 1:
-                  raise SystemExit("M11 test class marker missing or duplicated")
-              method = (
+          if tests.count(class_marker) != 1:
+              raise SystemExit("M11 test class marker missing or duplicated")
+          new_tests = []
+          if "test_settings_action_row_is_declared_as_a_local_variable" not in tests:
+              new_tests.append(
                   "    def test_settings_action_row_is_declared_as_a_local_variable(self):" + newline
                   + "        self.assertIn('var btn_row := HBoxContainer.new()', MAIN)" + newline
                   + "        self.assertNotIn('\\\\n\\\\tbtn_row := HBoxContainer.new()', MAIN)" + newline
                   + newline
               )
-              tests = tests.replace(class_marker, class_marker + method, 1)
+          if "test_staff_dismissal_message_is_outside_role_match_block" not in tests:
+              new_tests.append(
+                  "    def test_staff_dismissal_message_is_outside_role_match_block(self):" + newline
+                  + "        lines = MAIN.splitlines()" + newline
+                  + "        matching = [line for line in lines if line.strip().startswith('_say(\\\"%s dismissed.')]" + newline
+                  + "        self.assertEqual(len(matching), 1)" + newline
+                  + "        self.assertTrue(matching[0].startswith(chr(9) * 2 + '_say('))" + newline
+                  + newline
+              )
+          if new_tests:
+              tests = tests.replace(class_marker, class_marker + "".join(new_tests), 1)
               test_path.write_text(tests, encoding="utf-8")
-          print("Fixed settings action-row declaration and added its regression assertion.")
+          print("Fixed settings row and staff dismissal scope; added regression assertions.")
           PY
           grep -Fq 'var btn_row := HBoxContainer.new()' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'test_settings_action_row_is_declared_as_a_local_variable' "$PROJECT_DIR/tests/test_milestone11_delivery_controls_staff.py"
+          grep -Fq 'test_staff_dismissal_message_is_outside_role_match_block' "$PROJECT_DIR/tests/test_milestone11_delivery_controls_staff.py"
           grep -Fq 'func _update_delivery_hud() -> void:' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'func _toggle_staff_role(role_id: String) -> void:' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'func _open_control_customizer() -> void:' "$PROJECT_DIR/scripts/main.gd"
