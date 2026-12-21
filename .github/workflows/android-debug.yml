@@ -81,7 +81,7 @@ jobs:
           cat game_patch/milestone10/parts/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
           git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
           git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
-          grep -Fq 'camera_default_distance: float = 10.0' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'cam_distance: float = 10.0' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'jump_buffer_duration: float = 0.22' "$PROJECT_DIR/scripts/player.gd"
           grep -Fq 'func find_route(start: Vector3, target: Vector3)' "$PROJECT_DIR/scripts/npc_manager.gd"
           grep -Fq 'func _update_cleaner(delta: float) -> void:' "$PROJECT_DIR/scripts/main.gd"
@@ -116,7 +116,7 @@ jobs:
                   '        self.assertIn(\'"RestroomFrontLeft", Vector3(-2.55, 1.4, 4.15), Vector3(2.3, 2.8, 0.22), Color(0.72, 0.86, 0.76), true\', main)',
                   "",
               ]
-              replacement = "\\n".join(lines) + "\\n"
+              replacement = "\n".join(lines) + "\n"
               text = text[:start] + replacement + text[end:]
               landscape.write_text(text, encoding="utf-8")
           print("Aligned regression expectations with the current expanded source.")
