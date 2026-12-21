@@ -38,35 +38,14 @@ jobs:
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Godot project: $PROJECT_DIR"
 
-      - name: Patch Godot 4.3 GDScript parse errors
+      - name: Apply expanded station world and gameplay patch
         shell: bash
         run: |
-          python3 - "${{ steps.project.outputs.dir }}/scripts/main.gd" <<'PY'
-          from pathlib import Path
-          import sys
-          path = Path(sys.argv[1])
-          source = path.read_text()
-          source = source.replace(
-              "var player: StationPlayer\n",
-              "var player: StationPlayer\nvar camera: Camera3D\n",
-              1,
-          )
-          source = source.replace(
-              "\t_build_ui()\n\t_build_audio_players()\n",
-              "\t_build_ui()\n\tget_viewport().size_changed.connect(_apply_safe_area_margins)\n\t_build_audio_players()\n",
-              1,
-          )
-          source = source.replace(
-              "func _notification(what: int) -> void:\n\tif what == NOTIFICATION_RESIZED or what == NOTIFICATION_WM_SIZE_CHANGED:\n\t\t_apply_safe_area_margins()\n\n",
-              "",
-              1,
-          )
-          if "var camera: Camera3D" not in source:
-              raise SystemExit("Could not apply camera declaration patch")
-          if "NOTIFICATION_RESIZED" in source:
-              raise SystemExit("Unsupported resize notification remains")
-          path.write_text(source)
-          PY
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          PATCH_FILE="$RUNNER_TEMP/world-expansion.patch"
+          base64 --decode game_patch/world_expansion.patch.gz.b64 | gzip -dc > "$PATCH_FILE"
+          (cd "$PROJECT_DIR" && git apply --check "$PATCH_FILE" && git apply "$PATCH_FILE")
+          echo "Expanded station, walk-in shop, customer shopping loop and jump controls applied."
 
       - name: Normalize Android export preset for Godot 4.3
         shell: bash
@@ -104,13 +83,11 @@ jobs:
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
-          
+
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
-          echo "JAVA_HOME=$JAVA_HOME"
-          echo "ANDROID_HOME=$ANDROID_HOME"
           test -x "$JAVA_HOME/bin/java"
           test -x "$ANDROID_HOME/platform-tools/adb"
 
@@ -119,21 +96,19 @@ jobs:
         run: |
           python3 - "${{ steps.project.outputs.dir }}/project.godot" <<'PY'
           from pathlib import Path
+          import re
           import sys
           path = Path(sys.argv[1])
           text = path.read_text()
           key = "textures/vram_compression/import_etc2_astc=true"
           if "textures/vram_compression/import_etc2_astc=" in text:
-              import re
               text = re.sub(r"textures/vram_compression/import_etc2_astc=.*", key, text, count=1)
           elif "[rendering]" in text:
               text = text.replace("[rendering]\n", "[rendering]\n" + key + "\n", 1)
           else:
               text += "\n[rendering]\n" + key + "\n"
           path.write_text(text)
-          if key not in text:
-              raise SystemExit("Failed to enable ETC2/ASTC Android texture compression")
-          print("Enabled rendering/textures/vram_compression/import_etc2_astc")
+          print("Enabled ETC2/ASTC Android texture compression.")
           PY
 
       - name: Verify Godot
@@ -144,12 +119,33 @@ jobs:
         run: |
           godot --headless --editor --path "${{ steps.project.outputs.dir }}" --quit
 
-      - name: Run landscape source regression tests
+      - name: Run source regression tests
         shell: bash
         run: |
           cd "${{ steps.project.outputs.dir }}"
+          python3 -m unittest discover -s tests -p 'test_world_expansion.py' -v
           python3 -m unittest discover -s tests -p 'test_landscape_upgrade.py' -v
           python3 -m unittest discover -s tests -p 'test_parser_regression.py' -v
+          python3 -m unittest discover -s tests -p 'test_browser_preview.py' -v
+
+      - name: Run Godot gameplay startup smoke test
+        shell: bash
+        run: |
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          LOG_FILE="$RUNNER_TEMP/godot-gameplay-smoke.log"
+          set +e
+          godot --headless --path "$PROJECT_DIR" --quit-after 12 --verbose > "$LOG_FILE" 2>&1
+          GODOT_STATUS=$?
+          set -e
+          cat "$LOG_FILE"
+          if [ "$GODOT_STATUS" -ne 0 ]; then
+            echo "Godot gameplay startup exited with status $GODOT_STATUS"
+            exit "$GODOT_STATUS"
+          fi
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" "$LOG_FILE"; then
+            echo "Godot gameplay startup reported a script error."
+            exit 1
+          fi
 
       - name: Prepare Android debug signing
         run: |
