@@ -66,7 +66,7 @@ jobs:
           git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
           git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
           grep -Fq 'func _update_roof_fade(delta: float) -> void:' "$PROJECT_DIR/scripts/main.gd"
-          grep -Fq 'func _open_order_panel() -> void:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _build_order_panel() -> void:' "$PROJECT_DIR/scripts/main.gd"
           test -s "$PROJECT_DIR/scripts/shopper_npc.gd"
           test -s "$PROJECT_DIR/tests/test_milestone8_interiors_supply.py"
           echo "M8 roof fade, enterable interiors, warehouse deliveries and grocery shopping applied."
