@@ -55,6 +55,22 @@ jobs:
           grep -Fq 'FuelDepotYard' "$PROJECT_DIR/scripts/main.gd"
           echo "Applied real gameplay source diff: expanded map, walk-in shop, fuel depot, traffic and jump."
 
+      - name: Apply roof, enterable interiors and grocery logistics upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          PATCH_FILE="$RUNNER_TEMP/milestone8-interiors-supply.patch"
+          cat game_patch/milestone8/parts/*.b64 | base64 --decode | gzip -t
+          cat game_patch/milestone8/parts/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
+          git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
+          git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
+          grep -Fq 'func _update_roof_fade(delta: float) -> void:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _open_order_panel() -> void:' "$PROJECT_DIR/scripts/main.gd"
+          test -s "$PROJECT_DIR/scripts/shopper_npc.gd"
+          test -s "$PROJECT_DIR/tests/test_milestone8_interiors_supply.py"
+          echo "M8 roof fade, enterable interiors, warehouse deliveries and grocery shopping applied."
+
       - name: Install explicit expanded gameplay regression tests
         shell: bash
         run: |
@@ -201,6 +217,7 @@ jobs:
         shell: bash
         run: |
           cd "${{ steps.project.outputs.dir }}"
+          python3 -m unittest discover -s tests -p 'test_milestone8_interiors_supply.py' -v
           python3 -m unittest discover -s tests -p 'test_expanded_v2.py' -v
           python3 -m unittest discover -s tests -p 'test_landscape_upgrade.py' -v
           python3 -m unittest discover -s tests -p 'test_parser_regression.py' -v
@@ -212,8 +229,8 @@ jobs:
           PROJECT_DIR="${{ steps.project.outputs.dir }}"
           REVIEW_DIR="$RUNNER_TEMP/expanded-source-review"
           mkdir -p "$REVIEW_DIR"
-          cp "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/scripts/player.gd" "$PROJECT_DIR/scripts/traffic_system.gd" "$PROJECT_DIR/project.godot" "$PROJECT_DIR/export_presets.cfg" "$REVIEW_DIR/"
-          cp "$PROJECT_DIR/tests/test_expanded_v2.py" "$REVIEW_DIR/"
+          cp "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/scripts/player.gd" "$PROJECT_DIR/scripts/traffic_system.gd" "$PROJECT_DIR/scripts/shopper_npc.gd" "$PROJECT_DIR/project.godot" "$PROJECT_DIR/export_presets.cfg" "$REVIEW_DIR/"
+          cp "$PROJECT_DIR/tests/test_milestone8_interiors_supply.py" "$PROJECT_DIR/tests/test_expanded_v2.py" "$REVIEW_DIR/"
           (cd "$REVIEW_DIR" && zip -q -r "$RUNNER_TEMP/Expanded-Source-Review.zip" .)
           ls -lh "$RUNNER_TEMP/Expanded-Source-Review.zip"
 
@@ -282,10 +299,10 @@ jobs:
           preset_path, project_path = map(Path, sys.argv[1:])
           preset = preset_path.read_text()
           replacements = {
-              'version/code=1': 'version/code=2',
-              'version/name="0.1.0"': 'version/name="0.2.0"',
-              'package/unique_name="com.ajmat.gasstation"': 'package/unique_name="com.ajmat.gasstation.expandedtest"',
-              'package/name="Gas Station Simulator"': 'package/name="Gas Station Simulator - Expanded Test"',
+              'version/code=2': 'version/code=3',
+              'version/name="0.2.0"': 'version/name="0.3.0"',
+              'package/unique_name="com.ajmat.gasstation.expandedtest"': 'package/unique_name="com.ajmat.gasstation.test.interiors"',
+              'package/name="Gas Station Simulator - Expanded Test"': 'package/name="AJMAT Gas Station - Interiors & Supply Test"',
           }
           for old, new in replacements.items():
               if old not in preset:
