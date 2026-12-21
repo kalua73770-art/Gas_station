@@ -81,6 +81,18 @@ jobs:
           cat game_patch/milestone10/parts/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
           git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
           git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
+          python3 - "$PROJECT_DIR/scripts/customer.gd" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text(encoding="utf-8")
+          old = "\\n\\t\\t\\tif _active_route.is_empty():\\n\\t\\t\\t_active_route.append(requested_goal)"
+          new = "\\n\\t\\t\\tif _active_route.is_empty():\\n\\t\\t\\t\\t_active_route.append(requested_goal)"
+          if old not in source:
+              raise SystemExit("Customer route fallback indentation pattern not found")
+          path.write_text(source.replace(old, new, 1), encoding="utf-8")
+          print("Fixed customer route fallback indentation.")
+          PY
           grep -Fq 'cam_distance: float = 10.0' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'jump_buffer_duration: float = 0.22' "$PROJECT_DIR/scripts/player.gd"
           grep -Fq 'func find_route(start: Vector3, target: Vector3)' "$PROJECT_DIR/scripts/npc_manager.gd"
