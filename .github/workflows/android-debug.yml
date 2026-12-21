@@ -115,6 +115,23 @@ jobs:
           grep -Fq 'func _update_cleaner(delta: float) -> void:' "$PROJECT_DIR/scripts/main.gd"
           echo "M10 camera, buffered jump, collision-aware NPC routing and cleaner jobs applied."
 
+      - name: Apply M11 visible deliveries, personnel management and custom touch controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          PATCH_FILE="$RUNNER_TEMP/milestone11-delivery-staff-controls.patch"
+          cat game_patch/milestone11/parts/*.b64 | base64 --decode | gzip -t
+          cat game_patch/milestone11/parts/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
+          git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
+          git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
+          grep -Fq 'func _update_delivery_hud() -> void:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _toggle_staff_role(role_id: String) -> void:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _open_control_customizer() -> void:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'SupplyTruckServiceLane' "$PROJECT_DIR/scripts/main.gd"
+          echo "M11 visible delivery route, status tracker, personnel and touch-control editor applied."
+
+
       - name: Normalize regression expectations for expanded station geometry
         shell: bash
         run: |
@@ -297,6 +314,7 @@ jobs:
         shell: bash
         run: |
           cd "${{ steps.project.outputs.dir }}"
+          python3 -m unittest discover -s tests -p 'test_milestone11_delivery_controls_staff.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone10_camera_jump_npc.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone8_interiors_supply.py' -v
           python3 -m unittest discover -s tests -p 'test_expanded_v2.py' -v
@@ -311,7 +329,7 @@ jobs:
           REVIEW_DIR="$RUNNER_TEMP/expanded-source-review"
           mkdir -p "$REVIEW_DIR"
           cp "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/scripts/player.gd" "$PROJECT_DIR/scripts/traffic_system.gd" "$PROJECT_DIR/scripts/shopper_npc.gd" "$PROJECT_DIR/scripts/customer.gd" "$PROJECT_DIR/scripts/npc_manager.gd" "$PROJECT_DIR/project.godot" "$PROJECT_DIR/export_presets.cfg" "$REVIEW_DIR/"
-          cp "$PROJECT_DIR/tests/test_milestone10_camera_jump_npc.py" "$PROJECT_DIR/tests/test_milestone8_interiors_supply.py" "$PROJECT_DIR/tests/test_expanded_v2.py" "$REVIEW_DIR/"
+          cp "$PROJECT_DIR/tests/test_milestone11_delivery_controls_staff.py" "$PROJECT_DIR/tests/test_milestone10_camera_jump_npc.py" "$PROJECT_DIR/tests/test_milestone8_interiors_supply.py" "$PROJECT_DIR/tests/test_expanded_v2.py" "$REVIEW_DIR/"
           (cd "$REVIEW_DIR" && zip -q -r "$RUNNER_TEMP/Expanded-Source-Review.zip" .)
           ls -lh "$RUNNER_TEMP/Expanded-Source-Review.zip"
 
@@ -382,10 +400,10 @@ jobs:
           preset_path, project_path = map(Path, sys.argv[1:])
           preset = preset_path.read_text(encoding="utf-8")
           replacements = {
-              "version/code": "4",
-              "version/name": '"0.4.0"',
-              "package/unique_name": '"com.ajmat.gasstation.test.ai"',
-              "package/name": '"AJMAT Gas Station - Camera & NPC Test"',
+              "version/code": "5",
+              "version/name": '"0.5.0"',
+              "package/unique_name": '"com.ajmat.gasstation.test.m11"',
+              "package/name": '"AJMAT Gas Station - Delivery & Controls Test"',
           }
           if '[preset.0.options]' not in preset:
               raise SystemExit("Android export preset options section missing")
@@ -400,12 +418,12 @@ jobs:
           project = project_path.read_text(encoding="utf-8")
           project = re.sub(
               r'(?m)^config/name=.*$',
-              'config/name="AJMAT Gas Station - Interiors & Supply Test"',
+              'config/name="AJMAT Gas Station - Delivery & Controls Test"',
               project,
               count=1,
           )
           project_path.write_text(project, encoding="utf-8")
-          print("Configured version 0.4.0 and unique offline test package.")
+          print("Configured version 0.5.0 and unique offline test package.")
           PY
 
       - name: Export Android Debug APK
