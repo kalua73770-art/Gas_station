@@ -89,15 +89,14 @@ jobs:
           lines = source.splitlines()
           tab = chr(9)
           newline = chr(10)
-          fixed = False
+          fixed_count = 0
           for index, line in enumerate(lines[:-1]):
               indent = len(line) - len(line.lstrip(tab))
               if indent == 3 and line.strip() == "if _active_route.is_empty():" and lines[index + 1].strip() == "_active_route.append(requested_goal)":
                   lines[index + 1] = tab * 4 + "_active_route.append(requested_goal)"
-                  fixed = True
-                  break
-          if not fixed:
-              raise SystemExit("Customer route fallback indentation pattern not found")
+                  fixed_count += 1
+          if fixed_count < 2:
+              raise SystemExit(f"Expected 2 customer route indentation fixes, found {fixed_count}")
           path.write_text(newline.join(lines) + newline, encoding="utf-8")
           print("Fixed customer route fallback indentation.")
           PY
