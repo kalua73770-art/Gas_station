@@ -183,10 +183,14 @@ jobs:
       - name: Export Android Debug APK
         shell: bash
         run: |
-          PROJECT_DIR="${{ steps.project.outputs.dir }}"
-          mkdir -p "$PROJECT_DIR/build"
-          godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/GasStation-debug.apk"
-          test -s "$PROJECT_DIR/build/GasStation-debug.apk"
+          PROJECT_DIR="$(realpath "${{ steps.project.outputs.dir }}")"
+          OUTPUT_DIR="$PROJECT_DIR/build"
+          mkdir -p "$OUTPUT_DIR"
+          test -d "$OUTPUT_DIR"
+          echo "Godot project absolute path: $PROJECT_DIR"
+          echo "APK output absolute path: $OUTPUT_DIR/GasStation-debug.apk"
+          godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$OUTPUT_DIR/GasStation-debug.apk"
+          test -s "$OUTPUT_DIR/GasStation-debug.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
