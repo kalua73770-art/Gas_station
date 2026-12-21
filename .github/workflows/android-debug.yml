@@ -43,42 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT_DIR="${{ steps.project.outputs.dir }}"
-          PATCH_FILE="$RUNNER_TEMP/world-expansion.patch"
-          cat game_patch/parts/*.b64 | base64 --decode | gzip -t
-          cat game_patch/parts/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
+          PATCH_FILE="$RUNNER_TEMP/real-upgrade.patch"
+          cat game_patch/real_v2/*.b64 | base64 --decode | gzip -t
+          cat game_patch/real_v2/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
           (cd "$PROJECT_DIR" && git apply --check "$PATCH_FILE" && git apply "$PATCH_FILE")
-          echo "Expanded station, walk-in shop, customer shopping loop and jump controls applied."
-
-      - name: Patch Godot 4.3 GDScript compatibility issues
-        shell: bash
-        run: |
-          python3 - "${{ steps.project.outputs.dir }}/scripts/main.gd" <<'PY'
-          from pathlib import Path
-          import sys
-          path = Path(sys.argv[1])
-          source = path.read_text()
-          source = source.replace(
-              "var player: StationPlayer\n",
-              "var player: StationPlayer\nvar camera: Camera3D\n",
-              1,
-          )
-          source = source.replace(
-              "\t_build_ui()\n\t_build_audio_players()\n",
-              "\t_build_ui()\n\tget_viewport().size_changed.connect(_apply_safe_area_margins)\n\t_build_audio_players()\n",
-              1,
-          )
-          source = source.replace(
-              "func _notification(what: int) -> void:\n\tif what == NOTIFICATION_RESIZED or what == NOTIFICATION_WM_SIZE_CHANGED:\n\t\t_apply_safe_area_margins()\n\n",
-              "",
-              1,
-          )
-          if "var camera: Camera3D" not in source:
-              raise SystemExit("Camera declaration compatibility patch failed")
-          if "NOTIFICATION_RESIZED" in source:
-              raise SystemExit("Unsupported resize notification remains in main.gd")
-          path.write_text(source)
-          print("Applied Godot 4.3 camera and viewport resize compatibility fixes.")
-          PY
+          echo "Applied real gameplay source diff: expanded map, walk-in shop, fuel depot, traffic and jump."
 
       - name: Normalize Android export preset for Godot 4.3
         shell: bash
@@ -156,7 +125,7 @@ jobs:
         shell: bash
         run: |
           cd "${{ steps.project.outputs.dir }}"
-          python3 -m unittest discover -s tests -p 'test_world_expansion.py' -v
+          python3 -m unittest discover -s tests -p 'test_expanded_v2.py' -v
           python3 -m unittest discover -s tests -p 'test_landscape_upgrade.py' -v
           python3 -m unittest discover -s tests -p 'test_parser_regression.py' -v
           python3 -m unittest discover -s tests -p 'test_browser_preview.py' -v
@@ -167,8 +136,8 @@ jobs:
           PROJECT_DIR="${{ steps.project.outputs.dir }}"
           REVIEW_DIR="$RUNNER_TEMP/expanded-source-review"
           mkdir -p "$REVIEW_DIR"
-          cp "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/scripts/player.gd" "$PROJECT_DIR/project.godot" "$PROJECT_DIR/export_presets.cfg" "$REVIEW_DIR/"
-          cp "$PROJECT_DIR/tests/test_world_expansion.py" "$REVIEW_DIR/" 2>/dev/null || true
+          cp "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/scripts/player.gd" "$PROJECT_DIR/scripts/traffic_system.gd" "$PROJECT_DIR/project.godot" "$PROJECT_DIR/export_presets.cfg" "$REVIEW_DIR/"
+          cp "$PROJECT_DIR/tests/test_expanded_v2.py" "$REVIEW_DIR/"
           (cd "$REVIEW_DIR" && zip -q -r "$RUNNER_TEMP/Expanded-Source-Review.zip" .)
           ls -lh "$RUNNER_TEMP/Expanded-Source-Review.zip"
 
