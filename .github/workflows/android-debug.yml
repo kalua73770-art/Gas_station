@@ -125,6 +125,40 @@ jobs:
           cat game_patch/milestone11/parts/*.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
           git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
           git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
+          python3 - "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/tests/test_milestone11_delivery_controls_staff.py" <<'PY'
+          from pathlib import Path
+          import sys
+
+          main_path = Path(sys.argv[1])
+          test_path = Path(sys.argv[2])
+          source = main_path.read_text(encoding="utf-8")
+          newline = chr(10)
+          old = newline + chr(9) + "btn_row := HBoxContainer.new()"
+          new = newline + chr(9) + "var btn_row := HBoxContainer.new()"
+          if new not in source:
+              if source.count(old) != 1:
+                  raise SystemExit("Settings action-row declaration pattern missing or duplicated")
+              source = source.replace(old, new, 1)
+          main_path.write_text(source, encoding="utf-8")
+
+          tests = test_path.read_text(encoding="utf-8")
+          test_name = "test_settings_action_row_is_declared_as_a_local_variable"
+          class_marker = "class DeliveryAndStaffRegressionTests(unittest.TestCase):" + newline
+          if test_name not in tests:
+              if tests.count(class_marker) != 1:
+                  raise SystemExit("M11 test class marker missing or duplicated")
+              method = (
+                  "    def test_settings_action_row_is_declared_as_a_local_variable(self):" + newline
+                  + "        self.assertIn('var btn_row := HBoxContainer.new()', MAIN)" + newline
+                  + "        self.assertNotIn('\\\\n\\\\tbtn_row := HBoxContainer.new()', MAIN)" + newline
+                  + newline
+              )
+              tests = tests.replace(class_marker, class_marker + method, 1)
+              test_path.write_text(tests, encoding="utf-8")
+          print("Fixed settings action-row declaration and added its regression assertion.")
+          PY
+          grep -Fq 'var btn_row := HBoxContainer.new()' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'test_settings_action_row_is_declared_as_a_local_variable' "$PROJECT_DIR/tests/test_milestone11_delivery_controls_staff.py"
           grep -Fq 'func _update_delivery_hud() -> void:' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'func _toggle_staff_role(role_id: String) -> void:' "$PROJECT_DIR/scripts/main.gd"
           grep -Fq 'func _open_control_customizer() -> void:' "$PROJECT_DIR/scripts/main.gd"
