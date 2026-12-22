@@ -270,7 +270,7 @@ jobs:
               typed_color_marker = "    def test_godot_47_typed_product_color_preserved"
               if typed_color_marker in text:
                   color_start = text.index(typed_color_marker)
-                  color_end = text.find("\\n    def ", color_start + len(typed_color_marker))
+                  color_end = text.find("\n    def ", color_start + len(typed_color_marker))
                   if color_end < 0:
                       raise SystemExit("Could not find the next landscape test after the obsolete typed-color assertion.")
                   color_test = [
@@ -281,7 +281,7 @@ jobs:
                       '        self.assertIn("return Color(0.18, 0.62, 0.82)", main)',
                       "",
                   ]
-                  text = text[:color_start] + "\\n".join(color_test) + text[color_end:]
+                  text = text[:color_start] + "\n".join(color_test) + text[color_end:]
               landscape.write_text(text, encoding="utf-8")
           print("Aligned regression expectations with the current expanded source.")
           PY
