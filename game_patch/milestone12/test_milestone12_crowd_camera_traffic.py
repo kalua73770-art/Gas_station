@@ -40,7 +40,7 @@ class CrowdCameraTrafficUpgradeTests(unittest.TestCase):
 
     def test_more_shoppers_visit_and_complete_checkout_automatically(self):
         self.assertIn("grocery_shopper_timer >= 5.5", MAIN)
-        self.assertIn("grocery_shoppers.size() < 3", MAIN)
+        self.assertIn("grocery_shoppers.size() < max_grocery_shoppers", MAIN)
         self.assertIn("checkout_reached.emit(self)", SHOPPER)
 
     def test_shopper_retries_or_recovers_when_route_is_blocked(self):
