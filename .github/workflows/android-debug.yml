@@ -603,6 +603,52 @@ jobs:
           godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$OUTPUT_DIR/GasStation-debug.apk"
           test -s "$OUTPUT_DIR/GasStation-debug.apk"
 
+      - name: Package complete patched Godot source project for AI handoff
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          HANDOFF_DIR="$RUNNER_TEMP/gas-station-source-handoff"
+          mkdir -p "$HANDOFF_DIR"
+          cat > "$PROJECT_DIR/AI_HANDOFF_README.md" <<'EOF'
+          # AJMAT Gas Station — AI Development Handoff
+
+          This is the complete patched Godot 4.3 project source used for the M15 Android debug build.
+
+          ## Open
+          Open this folder in Godot 4.3 or newer by selecting project.godot.
+
+          ## Important areas
+          - scripts/main.gd: main game systems, shop, stock, orders, staff, economy and UI
+          - scripts/player.gd: player movement and camera controls
+          - scripts/npc_manager.gd, scripts/customer.gd, scripts/shopper_npc.gd: NPC routing and customer behaviour
+          - scripts/traffic_system.gd: road traffic
+          - scripts/staff_roster.gd: staff roster and role data
+          - tests/: source-level regression tests
+
+          ## Build and verification
+          The source was assembled by the repository Android Debug APK workflow. Check its run logs for the exact tests and export status. The APK is a debug build; test on a physical Android device before release.
+
+          ## External services and secrets
+          No private API keys, passwords, signing secrets, or user credentials are included. If you add online services, document the required provider, endpoints, permissions, environment variables and setup steps. Do not hardcode secrets in the project.
+
+          ## Change discipline
+          Preserve existing gameplay systems. Before changing behaviour, add/update regression tests, run the existing Python test suite and Godot headless import/startup checks. Keep Android landscape touch controls working.
+          EOF
+          mkdir -p "$HANDOFF_DIR/project"
+          rsync -a --delete --exclude='.godot/' --exclude='build/' --exclude='*.apk' "$PROJECT_DIR/" "$HANDOFF_DIR/project/"
+          (cd "$HANDOFF_DIR" && zip -q -r "$RUNNER_TEMP/GasStation-M15-Full-Source-Project.zip" project)
+          test -s "$RUNNER_TEMP/GasStation-M15-Full-Source-Project.zip"
+          ls -lh "$RUNNER_TEMP/GasStation-M15-Full-Source-Project.zip"
+
+      - name: Upload complete Godot source project
+        uses: actions/upload-artifact@v4
+        with:
+          name: GasStation-M15-Full-Source-Project
+          path: ${{ runner.temp }}/GasStation-M15-Full-Source-Project.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
