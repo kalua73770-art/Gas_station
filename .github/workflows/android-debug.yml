@@ -83,6 +83,7 @@ jobs:
           git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
           python3 - "$PROJECT_DIR/scripts/customer.gd" <<'PY'
           from pathlib import Path
+          import re
           import sys
           path = Path(sys.argv[1])
           source = path.read_text(encoding="utf-8")
@@ -248,6 +249,19 @@ jobs:
           if parser.exists():
               text = parser.read_text(encoding="utf-8")
               text = text.replace("product_colors[j]", "product_colors[product_index]")
+              color_marker = "    def test_indexed_product_color_has_explicit_color_type"
+              if color_marker in text:
+                  pattern = r"(?ms)^    def test_indexed_product_color_has_explicit_color_type.*?(?=^    def |^if __name__|\\Z)"
+                  replacement = "\n".join([
+                      "    def test_shop_product_color_provider_returns_typed_color(self):",
+                      '        self.assertIn("func _shop_product_color(product_id: String) -> Color:", MAIN)',
+                      '        self.assertIn(\'"drink": return Color(0.12, 0.45, 0.92)\', MAIN)',
+                      '        self.assertIn("return Color(0.18, 0.62, 0.82)", MAIN)',
+                      "",
+                  ])
+                  text, count = re.subn(pattern, replacement, text, count=1)
+                  if count != 1:
+                      raise SystemExit("Could not replace obsolete parser product-color test.")
               parser.write_text(text, encoding="utf-8")
 
           landscape = root / "tests/test_landscape_upgrade.py"
