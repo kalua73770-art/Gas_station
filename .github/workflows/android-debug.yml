@@ -216,6 +216,24 @@ jobs:
           grep -Fq 'func wait_at_counter() -> void:' "$PROJECT_DIR/scripts/shopper_npc.gd"
           echo "M13 godown-to-shelf transfer, shopper basket checkout and counter cash collection applied."
 
+      - name: Apply M14 retail shelves, shopper browsing and working cashier
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          PATCH_FILE="$RUNNER_TEMP/milestone14-real-shop.patch"
+          cat game_patch/milestone14/milestone14.patch.gz.b64 | base64 --decode | gzip -t
+          cat game_patch/milestone14/milestone14.patch.gz.b64 | base64 --decode | gzip -dc > "$PATCH_FILE"
+          git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
+          git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
+          grep -Fq 'func _build_mini_mart_shelves(shop_building: Node3D) -> void:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _shop_shelf_approach(product_id: String) -> Vector3:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'STORE_CLERK_DAILY_WAGE' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'MiniMartCashierStoolSeat' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _play_checkout_animation(shopper_node: Node3D = null) -> void:' "$PROJECT_DIR/scripts/main.gd"
+          test -s "$PROJECT_DIR/tests/test_milestone14_real_shop.py"
+          echo "M14 physical retail fixtures, live shelf browsing, checkout belt animation, cashier stool and clerk breaks applied."
+
       - name: Normalize regression expectations for expanded station geometry
         shell: bash
         run: |
@@ -400,6 +418,7 @@ jobs:
           cd "${{ steps.project.outputs.dir }}"
           python3 -m unittest discover -s tests -p 'test_milestone11_delivery_controls_staff.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone12_crowd_camera_traffic.py' -v
+          python3 -m unittest discover -s tests -p 'test_milestone14_real_shop.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone13_shop_counter.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone10_camera_jump_npc.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone8_interiors_supply.py' -v
