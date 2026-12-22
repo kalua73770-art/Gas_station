@@ -237,6 +237,27 @@ jobs:
           test -s "$PROJECT_DIR/tests/test_milestone14_real_shop.py"
           echo "M14 physical retail fixtures, live shelf browsing, checkout belt animation, cashier stool and clerk breaks applied."
 
+      - name: Apply M15 autonomous staff, loading dock logistics and crowd AI
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="${{ steps.project.outputs.dir }}"
+          PATCH_FILE="$RUNNER_TEMP/milestone15-management.patch"
+          echo "ffc39395cb2b56dfa45fd08d35868864b061510ac6d75cf5e800d44a294f42d9  game_patch/milestone15/milestone15.patch.gz.b64" | sha256sum --check
+          base64 --decode game_patch/milestone15/milestone15.patch.gz.b64 > "$RUNNER_TEMP/milestone15.patch.gz"
+          gzip -t "$RUNNER_TEMP/milestone15.patch.gz"
+          gzip -dc "$RUNNER_TEMP/milestone15.patch.gz" > "$PATCH_FILE"
+          git apply --check --directory="$PROJECT_DIR" "$PATCH_FILE"
+          git apply --directory="$PROJECT_DIR" "$PATCH_FILE"
+          grep -Fq 'func _hire_specialist_staff(candidate_id: String) -> void:' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _update_specialist_stock_worker' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _update_specialist_cashier' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _try_supply_manager_auto_order' "$PROJECT_DIR/scripts/main.gd"
+          grep -Fq 'func _record_specialist_pump_task() -> void:' "$PROJECT_DIR/scripts/main.gd"
+          test -s "$PROJECT_DIR/scripts/staff_roster.gd"
+          test -s "$PROJECT_DIR/tests/test_milestone15_management.py"
+          echo "M15 progressive hiring, role-specific autonomous staff, dock-to-godown logistics and NPC social/recovery applied."
+
       - name: Normalize regression expectations for expanded station geometry
         shell: bash
         run: |
@@ -451,6 +472,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_milestone11_delivery_controls_staff.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone12_crowd_camera_traffic.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone14_real_shop.py' -v
+          python3 -m unittest discover -s tests -p 'test_milestone15_management.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone13_shop_counter.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone10_camera_jump_npc.py' -v
           python3 -m unittest discover -s tests -p 'test_milestone8_interiors_supply.py' -v
@@ -465,8 +487,8 @@ jobs:
           PROJECT_DIR="${{ steps.project.outputs.dir }}"
           REVIEW_DIR="$RUNNER_TEMP/expanded-source-review"
           mkdir -p "$REVIEW_DIR"
-          cp "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/scripts/player.gd" "$PROJECT_DIR/scripts/traffic_system.gd" "$PROJECT_DIR/scripts/shopper_npc.gd" "$PROJECT_DIR/scripts/customer.gd" "$PROJECT_DIR/scripts/npc_manager.gd" "$PROJECT_DIR/project.godot" "$PROJECT_DIR/export_presets.cfg" "$REVIEW_DIR/"
-          cp "$PROJECT_DIR/tests/test_milestone11_delivery_controls_staff.py" "$PROJECT_DIR/tests/test_milestone10_camera_jump_npc.py" "$PROJECT_DIR/tests/test_milestone8_interiors_supply.py" "$PROJECT_DIR/tests/test_expanded_v2.py" "$REVIEW_DIR/"
+          cp "$PROJECT_DIR/scripts/main.gd" "$PROJECT_DIR/scripts/player.gd" "$PROJECT_DIR/scripts/traffic_system.gd" "$PROJECT_DIR/scripts/shopper_npc.gd" "$PROJECT_DIR/scripts/customer.gd" "$PROJECT_DIR/scripts/npc_manager.gd" "$PROJECT_DIR/scripts/staff_roster.gd" "$PROJECT_DIR/project.godot" "$PROJECT_DIR/export_presets.cfg" "$REVIEW_DIR/"
+          cp "$PROJECT_DIR/tests/test_milestone11_delivery_controls_staff.py" "$PROJECT_DIR/tests/test_milestone10_camera_jump_npc.py" "$PROJECT_DIR/tests/test_milestone8_interiors_supply.py" "$PROJECT_DIR/tests/test_milestone15_management.py" "$PROJECT_DIR/tests/test_expanded_v2.py" "$REVIEW_DIR/"
           (cd "$REVIEW_DIR" && zip -q -r "$RUNNER_TEMP/Expanded-Source-Review.zip" .)
           ls -lh "$RUNNER_TEMP/Expanded-Source-Review.zip"
 
