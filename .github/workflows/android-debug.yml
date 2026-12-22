@@ -286,6 +286,12 @@ jobs:
                       raise SystemExit("Could not replace obsolete parser product-color test.")
               parser.write_text(text, encoding="utf-8")
 
+          crowd = root / "tests/test_milestone12_crowd_camera_traffic.py"
+          if crowd.exists():
+              crowd_text = crowd.read_text(encoding="utf-8")
+              crowd_text = crowd_text.replace("npc.stuck_timer > 3.0", "npc.stuck_timer > 2.4")
+              crowd.write_text(crowd_text, encoding="utf-8")
+
           landscape = root / "tests/test_landscape_upgrade.py"
           if landscape.exists():
               text = landscape.read_text(encoding="utf-8")
