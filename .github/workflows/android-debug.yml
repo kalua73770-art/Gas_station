@@ -243,7 +243,7 @@ jobs:
           set -euo pipefail
           PROJECT_DIR="${{ steps.project.outputs.dir }}"
           PATCH_FILE="$RUNNER_TEMP/milestone15-management.patch"
-          echo "ffc39395cb2b56dfa45fd08d35868864b061510ac6d75cf5e800d44a294f42d9  game_patch/milestone15/milestone15.patch.gz.b64" | sha256sum --check
+          echo "118bf275983620e6e010d2a6cc7264d3c2058acce954d2416993493222489795  game_patch/milestone15/milestone15.patch.gz.b64" | sha256sum --check
           base64 --decode game_patch/milestone15/milestone15.patch.gz.b64 > "$RUNNER_TEMP/milestone15.patch.gz"
           gzip -t "$RUNNER_TEMP/milestone15.patch.gz"
           gzip -dc "$RUNNER_TEMP/milestone15.patch.gz" > "$PATCH_FILE"
