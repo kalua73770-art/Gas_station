@@ -267,7 +267,7 @@ jobs:
               ]
               replacement = "\n".join(lines) + "\n"
               text = text[:start] + replacement + text[end:]
-              typed_color_marker = "    def test_godot_47_typed_product_color_preserved(self):"
+              typed_color_marker = "    def test_godot_47_typed_product_color_preserved"
               if typed_color_marker in text:
                   color_start = text.index(typed_color_marker)
                   color_end = text.find("\\n    def ", color_start + len(typed_color_marker))
