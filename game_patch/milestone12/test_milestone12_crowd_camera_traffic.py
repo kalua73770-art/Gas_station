@@ -39,7 +39,7 @@ class CrowdCameraTrafficUpgradeTests(unittest.TestCase):
         self.assertIn("_assign_next_ambient_goal(npc)", NPC_MANAGER)
 
     def test_more_shoppers_visit_and_complete_checkout_automatically(self):
-        self.assertIn("grocery_shopper_timer >= 10.0", MAIN)
+        self.assertIn("grocery_shopper_timer >= 5.5", MAIN)
         self.assertIn("grocery_shoppers.size() < 3", MAIN)
         self.assertIn("checkout_reached.emit(self)", SHOPPER)
 
